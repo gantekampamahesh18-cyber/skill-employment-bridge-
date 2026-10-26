@@ -1,0 +1,186 @@
+import { useEffect, useState } from "react";
+import "./App.css";
+
+const menuItems = [
+  { label: "Dashboard", icon: "▦" },
+  { label: "Youth Profiles", icon: "♙" },
+  { label: "Job Opportunities", icon: "▤" },
+  { label: "Skill Gap Analysis", icon: "◎" },
+  { label: "Training Courses", icon: "▣" },
+];
+
+const statDefinitions = [
+  { key: "registeredYouth", label: "Registered Youth", icon: "♙", color: "blue" },
+  { key: "availableJobs", label: "Available Jobs", icon: "▤", color: "purple" },
+  { key: "trainingCourses", label: "Training Courses", icon: "▣", color: "orange" },
+  { key: "successfulMatches", label: "Successful Matches", icon: "↗", color: "green" },
+];
+
+function App() {
+  const [activePage, setActivePage] = useState("Dashboard");
+  const [stats, setStats] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetch("http://localhost:8080/api/dashboard/stats")
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error("Dashboard API request failed");
+        }
+        return response.json();
+      })
+      .then((data) => {
+        setStats(data);
+        setError("");
+      })
+      .catch(() => {
+        setError("Unable to load live data. Check that Spring Boot is running.");
+      });
+  }, []);
+
+  return (
+    <div className="app">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-icon">SB</div>
+          <div>
+            <h2>SkillBridge</h2>
+            <span>EMPLOYMENT PORTAL</span>
+          </div>
+        </div>
+
+        <p className="nav-heading">WORKSPACE</p>
+        <nav>
+          {menuItems.map((item) => (
+            <button
+              key={item.label}
+              className={`nav-item ${activePage === item.label ? "active" : ""}`}
+              onClick={() => setActivePage(item.label)}
+            >
+              <span className="nav-icon">{item.icon}</span>
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="sidebar-bottom">
+          <div className="help-icon">?</div>
+          <div>
+            <strong>Need assistance?</strong>
+            <p>Manage youth employment</p>
+          </div>
+        </div>
+      </aside>
+
+      <main className="main">
+        <header className="topbar">
+          <div className="breadcrumb">Workspace <span>/</span> {activePage}</div>
+          <div className="admin">
+            <div className="admin-avatar">A</div>
+            <div>
+              <strong>Administrator</strong>
+              <p>Project dashboard</p>
+            </div>
+          </div>
+        </header>
+
+        <section className="content">
+          <div className="welcome">
+            <div>
+              <p className="eyebrow">YOUTH EMPLOYMENT & SKILLS</p>
+              <h1>{activePage === "Dashboard" ? "Dashboard overview" : activePage}</h1>
+              <p className="subtitle">
+                Connect skills to opportunities. Build a stronger future.
+              </p>
+            </div>
+            <div className="date-chip">SKILLBRIDGE PORTAL</div>
+          </div>
+
+          {activePage === "Dashboard" ? (
+            <>
+              <div className="hero">
+                <div className="hero-text">
+                  <span className="hero-tag">OUR MISSION</span>
+                  <h2>Turning skills into opportunities.</h2>
+                  <p>
+                    Help young people discover their strengths, identify skill gaps,
+                    and find suitable employment and training.
+                  </p>
+                  <button className="hero-button" onClick={() => setActivePage("Youth Profiles")}>
+                    Explore youth profiles <span>→</span>
+                  </button>
+                </div>
+                <div className="hero-art" aria-hidden="true">
+                  <div className="art-circle">
+                    <div className="art-person">♙</div>
+                    <div className="art-card art-card-one">Skills ✓</div>
+                    <div className="art-card art-card-two">Jobs ↗</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="section-heading">
+                <div>
+                  <h2>Platform overview</h2>
+                  <p>Key indicators from your employment platform</p>
+                </div>
+                <span className="demo-label">
+                  {error ? "Connection issue" : stats ? "Live database data" : "Loading data…"}
+                </span>
+              </div>
+
+              {error && <p role="alert">{error}</p>}
+
+              <div className="stats-grid">
+                {statDefinitions.map((stat) => (
+                  <article className="stat-card" key={stat.key}>
+                    <div className={`stat-icon ${stat.color}`}>{stat.icon}</div>
+                    <p>{stat.label}</p>
+                    <h3>{stats ? (stats[stat.key] ?? 0) : "—"}</h3>
+                    <span>{stats ? "Connected to backend" : "Waiting for API response"}</span>
+                  </article>
+                ))}
+              </div>
+
+              <div className="section-heading lower-heading">
+                <div>
+                  <h2>Quick access</h2>
+                  <p>Continue to a core project module</p>
+                </div>
+              </div>
+
+              <div className="quick-grid">
+                {menuItems.slice(1).map((item) => (
+                  <button className="quick-card" key={item.label} onClick={() => setActivePage(item.label)}>
+                    <span className="quick-icon">{item.icon}</span>
+                    <strong>{item.label}</strong>
+                    <span className="quick-arrow">↗</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="module-panel">
+              <div className="module-symbol">✦</div>
+              <h2>{activePage}</h2>
+              <p>
+                This module is ready for implementation. We'll connect it to
+                the Java Spring Boot backend and MySQL database next.
+              </p>
+              <button className="primary-button" onClick={() => setActivePage("Dashboard")}>
+                ← Back to dashboard
+              </button>
+            </div>
+          )}
+
+          <footer>
+            <span>SkillBridge · Youth Employment Initiative</span>
+            <span>Built for skills, opportunity, and growth</span>
+          </footer>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+export default App;
