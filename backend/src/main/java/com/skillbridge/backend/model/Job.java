@@ -8,6 +8,7 @@ import java.util.Set;
 @Entity
 @Table(name = "jobs")
 public class Job {
+    public Long ownerAccountId;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

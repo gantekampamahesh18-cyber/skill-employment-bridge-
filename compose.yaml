@@ -1,0 +1,36 @@
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: skill_bridge_db
+      MYSQL_USER: skillbridge
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
+    volumes:
+      - skillbridge_db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+  backend:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:mysql://db:3306/skill_bridge_db?allowPublicKeyRetrieval=true&useSSL=false
+      DB_USER: skillbridge
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      SKILLBRIDGE_FRONTENDORIGIN: http://localhost:8088
+    depends_on:
+      db:
+        condition: service_healthy
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_HOST: backend:8080
+      PORT: 80
+    ports:
+      - "127.0.0.1:8088:80"
+    depends_on:
+      - backend
+volumes:
+  skillbridge_db:

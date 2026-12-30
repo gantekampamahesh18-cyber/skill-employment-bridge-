@@ -46,7 +46,7 @@ public class YouthProfile {
 
     @NotBlank(message = "Email is required")
     @Email(message = "Enter a valid email address")
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private String email;
     @Column
 private String fieldOfStudy;
