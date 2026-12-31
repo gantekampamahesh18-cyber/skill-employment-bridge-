@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { trainingCourses } from './courses'
+import { OpportunityExplorer, GuidanceAssistant } from './OpportunityViews'
 import './PlatformApp.css'
 
 const BASE = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '/api' : 'http://localhost:8080/api')
@@ -142,6 +143,8 @@ const descriptions = {
   'Dashboard': 'Overview of your SkillBridge workspace.',
   'My profile': 'Your profile is private. Employers can view it when you apply to their jobs.',
   'Career recommendations': 'Content-based recommendations ranked by your skills and preferred role.',
+  'Explore opportunities': 'Explore engineering career paths and government recruitment routes.',
+  'AI assistant': 'Get private guidance from the local SkillBridge catalogue assistant.',
   'Skill gap analysis': 'Compare your saved skills with the requirements of a job.',
   'Applications': 'Track the status of your submitted applications.',
   'Resume builder': 'Create and export your resume from your profile.',
@@ -179,6 +182,8 @@ export default function PlatformApp() {
         {page === 'Dashboard' && <Dashboard account={account} navigate={setPage} />}
         {page === 'My profile' && <Profile account={account} />}
         {page === 'Career recommendations' && <Jobs />}
+        {page === 'Explore opportunities' && <OpportunityExplorer api={api} />}
+        {page === 'AI assistant' && <GuidanceAssistant api={api} />}
         {page === 'Skill gap analysis' && <SkillGap navigate={setPage} />}
         {page === 'My jobs' && <Jobs employer />}
         {page === 'Applications' && <Applications />}
@@ -193,8 +198,8 @@ export default function PlatformApp() {
 }
 const send = (path, method, data) => api(path, { method, ...(data === undefined ? {} : { body: JSON.stringify(data) }) })
 const split = value => value.split(',').map(s => s.trim()).filter(Boolean)
-const youthNav = ['Dashboard', 'My profile', 'Career recommendations', 'Skill gap analysis', 'Applications', 'Resume builder', 'Training', 'Assessments', 'Notifications']
-const employerNav = ['Dashboard', 'My jobs', 'Applicants', 'Notifications']
+const youthNav = ['Dashboard', 'My profile', 'Career recommendations', 'Explore opportunities', 'AI assistant', 'Skill gap analysis', 'Applications', 'Resume builder', 'Training', 'Assessments', 'Notifications']
+const employerNav = ['Dashboard', 'My jobs', 'Applicants', 'Explore opportunities', 'AI assistant', 'Notifications']
 
 function Auth({ onLogin }) {
   const [signup, setSignup] = useState(false)

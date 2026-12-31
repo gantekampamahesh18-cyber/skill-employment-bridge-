@@ -41,6 +41,9 @@ The original database password was present in the project configuration. Rotate 
 
 ## Features
 
+- Explore 18 ECE, Mechanical and EEE career paths and 11 government exam routes, including RRB, Group I, SSC and UPSC. Links lead to official portals for current notifications and eligibility.
+- The AI assistant retrieves relevant catalogue routes using local TF-IDF scoring and can use saved skills for personalized suggestions. It also provides basic resume and skill-gap guidance. It has no external language model or live vacancy feed.
+
 - Email/password signup, login and sign out for youth and employers
 - Private profiles, content-based career recommendations and skill-gap breakdowns
 - Resume drafts with print/save-as-PDF export

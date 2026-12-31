@@ -51,6 +51,15 @@ class PlatformSecurityTests {
         String other=signup("other@example.com","YOUTH");
         String employer=signup("employer@example.com","EMPLOYER");
         String stranger=signup("stranger@example.com","EMPLOYER");
+        assertEquals(401,request("GET","/platform/opportunities",null,null).statusCode());
+        var catalogue=request("GET","/platform/opportunities",youth,null);
+        assertEquals(200,catalogue.statusCode());
+        assertTrue(catalogue.body().contains("Mechanical Design Engineer"));
+        assertTrue(catalogue.body().contains("Railway Junior Engineer"));
+        assertEquals(400,request("POST","/platform/assistant",youth,"{\"message\":\"\"}").statusCode());
+        var guidance=request("POST","/platform/assistant",youth,"{\"message\":\"Explain RRB options\"}");
+        assertEquals(200,guidance.statusCode());
+        assertTrue(guidance.body().contains("Railway"));
         assertEquals(401,request("GET","/platform/profile",null,null).statusCode());
         assertEquals(403,request("GET","/youth",youth,null).statusCode());
         assertEquals(403,request("GET","/youth/1",employer,null).statusCode());
