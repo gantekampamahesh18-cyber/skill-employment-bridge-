@@ -33,6 +33,28 @@ class PlatformSecurityTests {
         var r=request("POST","/auth/signup",null,"{\"name\":\"Test User\",\"email\":\""+email+"\",\"password\":\"long-test-password\",\"role\":\""+role+"\"}");
         assertEquals(200,r.statusCode(),r.body()); return field(r.body(),"token");
     }
+
+    @Test void catalogueFeedsRecommendationsAndSkillGapsWithoutPostedJobs() throws Exception {
+        String youth=signup("pathways@example.com","YOUTH");
+        String employer=signup("pathway-employer@example.com","EMPLOYER");
+        var before=request("GET","/platform/opportunities/recommendations",youth,null);
+        assertEquals(200,before.statusCode(),before.body());
+        assertTrue(before.body().contains("VLSI Design Engineer"));
+        assertTrue(before.body().contains("TNPSC Group I"));
+        assertEquals(409,request("GET","/platform/opportunities/ece-vlsi/skill-gap",youth,null).statusCode());
+        assertEquals(403,request("GET","/platform/opportunities/recommendations",employer,null).statusCode());
+        assertEquals(200,request("PUT","/platform/profile",youth,
+            "{\"fullName\":\"Pathway User\",\"age\":22,\"education\":\"Degree\",\"location\":\"Delhi\",\"skills\":[\"verilog\",\"Digital Electronics\"]}").statusCode());
+        var gap=request("GET","/platform/opportunities/ece-vlsi/skill-gap",youth,null);
+        assertEquals(200,gap.statusCode(),gap.body());
+        assertTrue(gap.body().contains("\"matchPercentage\":50"));
+        assertTrue(gap.body().contains("SystemVerilog"));
+        assertEquals(404,request("GET","/platform/opportunities/unknown/skill-gap",youth,null).statusCode());
+        assertEquals(403,request("GET","/platform/opportunities/ece-vlsi/skill-gap",employer,null).statusCode());
+        var ranked=request("GET","/platform/opportunities/recommendations",youth,null);
+        assertEquals(200,ranked.statusCode(),ranked.body());
+        assertTrue(ranked.body().contains("\"matchPercentage\":50"));
+    }
     @Test void unlinkedLegacyProfileDoesNotBlockNewPrivateProfile() throws Exception {
         var legacy=new com.skillbridge.backend.model.YouthProfile();
         legacy.setFullName("Legacy Owner"); legacy.setEmail("legacy@example.com"); legacy.setAge(25);

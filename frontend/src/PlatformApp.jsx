@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { trainingCourses } from './courses'
-import { OpportunityExplorer, GuidanceAssistant } from './OpportunityViews'
+import { OpportunityExplorer, GuidanceAssistant, RouteCard } from './OpportunityViews'
 import './PlatformApp.css'
 
 const BASE = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '/api' : 'http://localhost:8080/api')
@@ -329,6 +329,7 @@ function ProfileEditor({ initial, account }) {
 
 function SkillGap({ navigate }) {
   const jobs = useResource('/platform/jobs')
+  const routes = useResource('/platform/opportunities')
   const profile = useResource('/platform/profile')
   const [jobId, setJobId] = useState('')
   const [result, setResult] = useState(null)
@@ -336,7 +337,12 @@ function SkillGap({ navigate }) {
   const [busy, setBusy] = useState(false)
   async function analyze(e) {
     e.preventDefault(); setBusy(true); setError(''); setResult(null)
-    try { setResult(await api('/platform/skill-gap/' + jobId)) }
+    try {
+      const path = jobId.startsWith('route:')
+        ? '/platform/opportunities/' + encodeURIComponent(jobId.slice(6)) + '/skill-gap'
+        : '/platform/skill-gap/' + jobId
+      setResult(await api(path))
+    }
     catch (err) { setError(err.message) } finally { setBusy(false) }
   }
   if (profile.data === null || profile.error) return <ResourceState resource={profile} />
@@ -344,12 +350,16 @@ function SkillGap({ navigate }) {
     <h2>Create your profile first</h2><p className="muted">Add your skills to compare them with job requirements.</p>
     <button onClick={() => navigate('My profile')}>Go to my profile</button>
   </section>
-  if (jobs.data === null || jobs.error) return <ResourceState resource={jobs} />
+  if (routes.error) return <ResourceState resource={routes} />
+  if (jobs.error) return <ResourceState resource={jobs} />
+  if (jobs.data === null || routes.data === null) return <p className="muted">Loading opportunities…</p>
   return <section className="inset sb-form">
     <h2>Analyze your skill gap</h2>
-    {jobs.data.length === 0 ? <p className="muted">No jobs are available yet.</p> : <form className="sb-form" onSubmit={analyze}>
+    {jobs.data.length + routes.data.length === 0 ? <p className="muted">No jobs are available yet.</p> : <form className="sb-form" onSubmit={analyze}>
       <label>Select a job<select required value={jobId} onChange={e => { setJobId(e.target.value); setResult(null); setError('') }}>
-        <option value="">Choose a job</option>{jobs.data.map(j => <option key={j.id} value={j.id}>{j.title} · {j.company}</option>)}
+        <option value="">Choose a job or pathway</option>
+        {jobs.data.length > 0 && <optgroup label="Posted jobs">{jobs.data.map(j => <option key={j.id} value={j.id}>{j.title} · {j.company}</option>)}</optgroup>}
+        <optgroup label="Engineering and government pathways">{routes.data.map(r => <option key={r.id} value={'route:' + r.id}>{r.title} · {r.branch}</option>)}</optgroup>
       </select></label>
       <button disabled={!jobId || busy}>{busy ? 'Analyzing…' : 'Analyze skills'}</button>
     </form>}
@@ -372,6 +382,7 @@ function SkillGap({ navigate }) {
 
 function Jobs({ employer = false }) {
   const resource = useResource(employer ? '/platform/my-jobs' : '/platform/recommendations')
+  const pathways = useResource(employer ? null : '/platform/opportunities/recommendations')
   const apps = useResource(employer ? null : '/platform/applications')
   const [search, setSearch] = useState('')
   const [message, setMessage] = useState('')
@@ -398,7 +409,16 @@ function Jobs({ employer = false }) {
       <label>Description<textarea name="description" maxLength="2000" /></label><button>Publish job</button>
     </form>}
     {error && <p className="sb-error">{error}</p>}{message && <p className="sb-success">{message}</p>}
-    <label className="search-label">Search jobs<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Title, company or skill" /></label>
+    <label className="search-label">Search jobs and pathways<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Title, branch or skill" /></label>
+    {!employer && <section className="sb-form">
+      <h2>Engineering and government pathways</h2>
+      <p className="muted">Ranked by your saved skills. Check the linked portal for current vacancies and eligibility.</p>
+      {pathways.data === null ? <ResourceState resource={pathways} /> : <div className="card-grid">
+        {pathways.data.filter(m => [m.route.title,m.route.branch,m.route.category,...m.route.skills].join(' ').toLowerCase().includes(search.toLowerCase().trim()))
+          .map(m => <RouteCard key={m.route.id} route={m.route} match={m} />)}
+      </div>}
+    </section>}
+    {!employer && <h2>Employer-posted jobs</h2>}
     {resource.data === null ? <ResourceState resource={resource} /> :
       <div className="card-grid">{resource.data.filter(j => [j.title,j.company,j.location,...j.requiredSkills].join(' ').toLowerCase().includes(search.toLowerCase())).map(j =>
         <article className="sb-card" key={j.id}>
@@ -412,7 +432,7 @@ function Jobs({ employer = false }) {
             </details>
             <button disabled={apps.data?.some(a => a.jobId === j.id && a.status !== 'WITHDRAWN')} onClick={() => apply(j.id)}>{apps.data?.some(a => a.jobId === j.id && a.status !== 'WITHDRAWN') ? 'Applied' : 'Apply for job'}</button></>}
         </article>)}</div>}
-    {resource.data?.length === 0 && <p className="muted">No jobs yet.</p>}
+    {resource.data?.length === 0 && <p className="muted">{employer ? 'No jobs yet.' : 'No employer-posted jobs yet. Explore the pathways above.'}</p>}
   </>
 }
 

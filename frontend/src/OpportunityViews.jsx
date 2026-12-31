@@ -3,11 +3,16 @@ import { useEffect, useState } from 'react'
 const normalize = value => value.toLowerCase().replace(/\brrb\b/g, 'railway')
   .replace(/\bgroup\s*(?:1|i)\b/g, 'group i').trim()
 
-function RouteCard({ route }) {
+export function RouteCard({ route, match }) {
   return <article className="sb-card opportunity-card">
     <div className="tags"><span className="tag">{route.category}</span><span className="tag">{route.branch}</span></div>
     <h3>{route.title}</h3><p>{route.description}</p>
     <div className="tags">{route.skills.map(skill => <span className="tag" key={skill}>{skill}</span>)}</div>
+    {match && <><p className="muted">{match.matchPercentage === null ? 'Create a profile for a skill match.' : `${match.matchPercentage}% skill match`}</p>
+      {match.matchPercentage !== null && <details><summary>Skill gap breakdown</summary>
+        <p>Matched: {match.matchedSkills.join(', ') || 'None yet'}</p>
+        <p>To develop: {match.missingSkills.join(', ') || 'All listed skills matched'}</p>
+      </details>}</>}
     <a className="portal-link" href={route.url} target="_blank" rel="noreferrer">Visit {route.source} ↗</a>
   </article>
 }
