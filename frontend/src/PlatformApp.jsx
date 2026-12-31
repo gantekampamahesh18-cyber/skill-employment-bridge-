@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { trainingCourses } from './courses'
 import { OpportunityExplorer, GuidanceAssistant, RouteCard } from './OpportunityViews'
+import { StudentDocuments } from './StudentDocuments'
 import './PlatformApp.css'
 
 const BASE = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '/api' : 'http://localhost:8080/api')
@@ -8,7 +9,7 @@ async function api(path, options = {}) {
   const token = sessionStorage.getItem('skillbridge-token')
   const response = await fetch(BASE + path, {
     ...options,
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...options.headers },
+    headers: { ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: 'Bearer ' + token } : {}), ...options.headers },
   })
   const body = await response.text()
   let data
@@ -18,6 +19,15 @@ async function api(path, options = {}) {
     throw new Error(data?.detail || data?.message || (response.status === 403 ? 'Access denied.' : 'Request failed. Check the server and your entries.'))
   }
   return data
+}
+async function documentImage(id) {
+  const token = sessionStorage.getItem('skillbridge-token')
+  const response = await fetch(BASE + '/platform/documents/' + id + '/image', {
+    headers: { Authorization: 'Bearer ' + token }, cache: 'no-store',
+  })
+  if (response.status === 401) window.dispatchEvent(new Event('session-expired'))
+  if (!response.ok) throw new Error('Unable to load the document image.')
+  return response.blob()
 }
 
 function Resume() {
@@ -260,7 +270,9 @@ function ResourceState({ resource }) {
 function Profile({ account }) {
   const resource = useResource('/platform/profile')
   if (resource.error || resource.data === null) return <ResourceState resource={resource} />
-  return <ProfileEditor initial={resource.data} account={account} />
+  return <><ProfileEditor initial={resource.data} account={account} />
+    <StudentDocuments api={api} getImage={documentImage} />
+  </>
 }
 function ProfileEditor({ initial, account }) {
   const toForm = p => ({

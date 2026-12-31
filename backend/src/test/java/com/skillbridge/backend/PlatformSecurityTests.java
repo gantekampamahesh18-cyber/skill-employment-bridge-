@@ -6,6 +6,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import java.net.URI;
 import java.net.http.*;
 import java.util.regex.*;
+import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties={
@@ -32,6 +33,49 @@ class PlatformSecurityTests {
     private String signup(String email,String role) throws Exception {
         var r=request("POST","/auth/signup",null,"{\"name\":\"Test User\",\"email\":\""+email+"\",\"password\":\"long-test-password\",\"role\":\""+role+"\"}");
         assertEquals(200,r.statusCode(),r.body()); return field(r.body(),"token");
+    }
+
+    private HttpResponse<byte[]> documentUpload(String method,String path,String token,String title,byte[] image) throws Exception {
+        String boundary="SkillBridgeTestBoundary";
+        var body=new java.io.ByteArrayOutputStream();
+        for (var field:Map.of("type","CERTIFICATION","title",title,"issuer","College").entrySet()) {
+            body.write(("--"+boundary+"\r\nContent-Disposition: form-data; name=\""+field.getKey()+"\"\r\n\r\n"+field.getValue()+"\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        if (image!=null) {
+            body.write(("--"+boundary+"\r\nContent-Disposition: form-data; name=\"image\"; filename=\"document.png\"\r\nContent-Type: image/png\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            body.write(image); body.write("\r\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        body.write(("--"+boundary+"--\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var req=HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api"+path))
+            .header("Authorization","Bearer "+token).header("Content-Type","multipart/form-data; boundary="+boundary)
+            .method(method,HttpRequest.BodyPublishers.ofByteArray(body.toByteArray())).build();
+        return client.send(req,HttpResponse.BodyHandlers.ofByteArray());
+    }
+
+    @Test void studentDocumentsArePrivateAndEditable() throws Exception {
+        String owner=signup("documents@example.com","YOUTH");
+        String other=signup("documents-other@example.com","YOUTH");
+        String employer=signup("documents-employer@example.com","EMPLOYER");
+        var bytes=new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(8,8,java.awt.image.BufferedImage.TYPE_INT_RGB),"png",bytes);
+        assertEquals(400,documentUpload("POST","/platform/documents",owner,"Bad",new byte[]{1,2,3}).statusCode());
+        var created=documentUpload("POST","/platform/documents",owner,"Certificate",bytes.toByteArray());
+        assertEquals(200,created.statusCode(),new String(created.body()));
+        var idMatcher=Pattern.compile("\"id\"\\s*:\\s*(\\d+)").matcher(new String(created.body()));
+        assertTrue(idMatcher.find()); String id=idMatcher.group(1);
+        assertTrue(request("GET","/platform/documents",owner,null).body().contains("Certificate"));
+        assertEquals("[]",request("GET","/platform/documents",other,null).body());
+        assertEquals(403,request("GET","/platform/documents",employer,null).statusCode());
+        assertEquals(404,request("GET","/platform/documents/"+id+"/image",other,null).statusCode());
+        assertEquals(401,request("GET","/platform/documents/"+id+"/image",null,null).statusCode());
+        assertEquals(200,request("GET","/platform/documents/"+id+"/image",owner,null).statusCode());
+        assertEquals(404,documentUpload("PUT","/platform/documents/"+id,other,"Changed",null).statusCode());
+        var updated=documentUpload("PUT","/platform/documents/"+id,owner,"Updated certificate",null);
+        assertEquals(200,updated.statusCode(),new String(updated.body()));
+        assertTrue(request("GET","/platform/documents",owner,null).body().contains("Updated certificate"));
+        assertEquals(404,request("DELETE","/platform/documents/"+id,other,null).statusCode());
+        assertEquals(200,request("DELETE","/platform/documents/"+id,owner,null).statusCode());
+        assertEquals("[]",request("GET","/platform/documents",owner,null).body());
     }
 
     @Test void catalogueFeedsRecommendationsAndSkillGapsWithoutPostedJobs() throws Exception {
